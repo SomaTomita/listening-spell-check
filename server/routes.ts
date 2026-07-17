@@ -2,6 +2,7 @@ import { Router } from 'express'
 import fs from 'node:fs'
 import path from 'node:path'
 import { getMistakes, getMotivation, recordResult } from './db.ts'
+import { validateData } from './sentences.ts'
 import { listVoices, safeUnlink, synthesizeToWav } from './tts.ts'
 
 const router = Router()
@@ -69,6 +70,22 @@ router.get('/words', (_req, res) => {
   } catch (e) {
     res.status(500).json({ error: 'words_load_failed' })
   }
+})
+
+// Sentence passages from assets (sentence listening mode)
+router.get('/sentences', (_req, res) => {
+  const file = path.join(process.cwd(), 'assets', 'sentences', 'sentences.json')
+  let data
+  try {
+    data = JSON.parse(fs.readFileSync(file, 'utf-8'))
+  } catch (e) {
+    return res.status(404).json({ error: 'sentences_not_found' })
+  }
+  const errors = validateData(data)
+  if (errors.length > 0) {
+    return res.status(422).json({ error: 'sentences_invalid', details: errors })
+  }
+  res.json({ data })
 })
 
 router.post('/stats/result', (req, res) => {
