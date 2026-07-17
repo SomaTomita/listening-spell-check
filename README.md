@@ -13,6 +13,7 @@ A local web app that drills the one IELTS skill that quietly costs points: **hea
 ## Key features
 
 - 🎧 **Play once** — a 3‑2‑1 countdown, then the word is spoken a single time via local TTS (macOS `say`). No replays, just like the real test.
+- 🧩 **Sentence mode (Section 1 & 4)** — a form‑completion dialogue or a lecture passage plays once; you type the blanked words in context, IELTS‑style.
 - ⌨️ **Keyboard‑first** — `Enter` to grade, `⌘ + Enter` for the next word, `⌘ + R` to play.
 - ✅ **Forgiving grading** — case, hyphen/space, and UK/US spelling (colour ↔ color) are normalized before matching.
 - 🔁 **Targets your mistakes** — missed words are weighted to reappear; stats persist in `SQLite`.
@@ -37,6 +38,11 @@ A local web app that drills the one IELTS skill that quietly costs points: **hea
 | <img src="assets/screenshots/result-incorrect.png" alt="Incorrect answer" width="380"> | <img src="assets/screenshots/guard.png" alt="Replay is blocked after the first play" width="380"> |
 |                           Shows the right spelling to review                           |                             Replays are blocked after the first play                              |
 
+|                                       Sentence mode (Section 1 & 4)                                        |                                             Sentence mode — result                                             |
+| :---------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------: |
+| <img src="assets/screenshots/sentence.png" alt="Sentence practice with inline blanks" width="380"> | <img src="assets/screenshots/sentence-result.png" alt="Sentence practice graded result" width="380"> |
+|                       A passage plays once; type each blanked word in context                       |                          Per‑blank verdict with the correct spelling for misses                          |
+
 ## Tech stack
 
 - **Frontend:** Vite + React + TypeScript, MUI (dark theme)
@@ -55,7 +61,7 @@ Full requirements, data model, API reference, grading algorithm, and setup: **[d
 
 ## Word & sentence lists
 
-The app needs a word list at `assets/words/words.json` to run. A second, sentence-based practice mode (IELTS Listening Section 1 & 4 style, in development) will read passages from `assets/sentences/sentences.json`.
+The app needs a word list at `assets/words/words.json` to run. The sentence practice mode (IELTS Listening Section 1 & 4 style) reads passages from `assets/sentences/sentences.json`.
 
 Both are **hand-curated, private assets** kept out of the repo: a set of **741 IELTS Listening words** and a set of **Section 1 / Section 4 fill-in-the-blank passages** distilled from a thorough study of real test patterns. Want a copy of either list? Email me: **umasotest27@gmail.com**.
 
