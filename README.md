@@ -53,7 +53,7 @@ A local web app that drills the one IELTS skill that quietly costs points: **hea
 
 ## Requirements
 
-macOS (uses the `say` command) · Node 22 (pinned via `.nvmrc`).
+macOS (uses the `say` command) · Node 24 (pinned via `.nvmrc`).
 
 ## Documentation
 
