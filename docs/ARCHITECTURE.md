@@ -171,7 +171,7 @@ const recordResult = (word, isCorrect) => {
 
 ### 11. Tech Stack
 
-- Backend (local server): Node.js + Express (TypeScript). Node version: 22.x (pinned via `.nvmrc`).
+- Backend (local server): Node.js + Express (TypeScript). Node version: 24.x (pinned via `.nvmrc`).
 - Audio: `say` (wraps macOS `say`) for local synthesis.
 - Frontend: Vite + TypeScript + React.
 - Data: `assets/words/words.json` (single-word mode) and `assets/sentences/sentences.json` (sentence mode).
@@ -208,7 +208,7 @@ npm install @mui/material @emotion/react @emotion/styled
 }
 ```
 
-> The dev server runs TypeScript directly via `tsx` (esbuild-based), which works on Node 22's ESM loader.
+> The dev server runs TypeScript directly via `tsx` (esbuild-based), which works on Node 24's ESM loader.
 
 #### 11.4 Error Handling
 
@@ -267,7 +267,7 @@ spell-practice-listening/
   vitest.config.ts
   playwright.config.ts
   README.md
-  .nvmrc                                  # "v22"
+  .nvmrc                                  # "v24"
 ```
 
 ### Trademark Notice
@@ -533,7 +533,7 @@ const recordResult = (word, isCorrect) => {
 
 ### 11. 技術スタック
 
-- バックエンド（ローカルサーバ）: Node.js + Express（TypeScript）。Node バージョン: 22.x（`.nvmrc` で固定）。
+- バックエンド（ローカルサーバ）: Node.js + Express（TypeScript）。Node バージョン: 24.x（`.nvmrc` で固定）。
 - 音声: `say`（macOS の `say` をラップ）でローカル合成。
 - フロント: Vite + TypeScript + React。
 - データ: `assets/words/words.json`（単語モード）と `assets/sentences/sentences.json`（文章モード）。
@@ -627,7 +627,7 @@ spell-practice-listening/
   vitest.config.ts
   playwright.config.ts
   README.md
-  .nvmrc                                  # "v22"
+  .nvmrc                                  # "v24"
 ```
 
 ### 商標に関する注意
