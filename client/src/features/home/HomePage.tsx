@@ -4,7 +4,7 @@ import { getMistakes, getMotivation, getWords } from '../../lib/api';
 import { topMisses, type MissRow } from '../../lib/history';
 import type { MotivationStats } from '../../lib/types';
 
-type Props = { onStart: () => void };
+type Props = { onStart: () => void; onStartSentence: () => void };
 
 const TOP_N = 5;
 
@@ -21,7 +21,7 @@ function formatDate(ts?: number): string {
  * Home screen: a read-only summary of practice history (today / streak / week
  * and the most-missed words) plus the entry point into practice.
  */
-export default function HomePage({ onStart }: Props) {
+export default function HomePage({ onStart, onStartSentence }: Props) {
   const [motivation, setMotivation] = useState<MotivationStats | null>(null);
   const [misses, setMisses] = useState<MissRow[]>([]);
   const [loaded, setLoaded] = useState(false);
@@ -95,9 +95,14 @@ export default function HomePage({ onStart }: Props) {
         </Typography>
       )}
 
-      <Button variant='contained' size='large' onClick={onStart}>
-        Start practice
-      </Button>
+      <Stack direction='row' spacing={2}>
+        <Button variant='contained' size='large' onClick={onStart}>
+          Start practice
+        </Button>
+        <Button variant='outlined' size='large' onClick={onStartSentence}>
+          Sentence practice (Section 1 & 4)
+        </Button>
+      </Stack>
     </Stack>
   );
 }
