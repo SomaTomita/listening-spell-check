@@ -1,4 +1,5 @@
 import { http } from './http'
+import type { SentenceData } from './sentenceTypes'
 import type { MistakesMap, MotivationStats, Word } from './types'
 
 /**
@@ -29,6 +30,11 @@ export async function getVoices() {
 export async function getWords() {
   const r = await getJson<{ words: Word[] }>('/api/words')
   return r.words
+}
+
+export async function getSentences() {
+  const r = await getJson<{ data: SentenceData }>('/api/sentences')
+  return r.data
 }
 
 export function ttsUrl(text: string, voice?: string | null) {
