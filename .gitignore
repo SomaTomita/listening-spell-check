@@ -27,3 +27,9 @@ server/tmp/
 data.sqlite
 assets/words/*
 !assets/words/.gitkeep
+assets/sentences/*
+!assets/sentences/.gitkeep
+
+# Working docs (design/research/plans are private, curated assets)
+docs/plans/
+docs/research/
