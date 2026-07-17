@@ -261,8 +261,11 @@ spell-practice-listening/
         sentenceTypes.ts                 # sentence mode
         sentenceAudio.ts                 # sentence mode
         gradePassage.ts                  # sentence mode
+  e2e/                                   # Playwright specs (home / word / sentence)
   package.json
   tsconfig.json
+  vitest.config.ts
+  playwright.config.ts
   README.md
   .nvmrc                                  # "v22"
 ```
@@ -354,8 +357,8 @@ note-completion lecture is played **once** via TTS, and the learner types the bl
 - **Stats:** blanks with a `wordRef` post to the existing `POST /api/stats/result`, keyed by the
   `words.json` headword. Blanks with `wordRef: null` (authentic free numbers/names) are graded but
   **not** recorded, so they never pollute most-missed stats or picker weights. No DB schema change.
-- **Fallback:** if `sentences.json` is missing or invalid, the client shows a toast and stays in
-  single-word mode — the app remains fully usable with `words.json` alone.
+- **Fallback:** if `sentences.json` is missing or invalid, the sentence screen shows an inline notice
+  and word practice is unaffected — the app remains fully usable with `words.json` alone.
 
 ---
 
@@ -618,8 +621,11 @@ spell-practice-listening/
         sentenceTypes.ts                 # 文章モード
         sentenceAudio.ts                 # 文章モード
         gradePassage.ts                  # 文章モード
+  e2e/                                   # Playwrightスペック（home / word / sentence）
   package.json
   tsconfig.json
+  vitest.config.ts
+  playwright.config.ts
   README.md
   .nvmrc                                  # "v22"
 ```
@@ -681,4 +687,4 @@ spell-practice-listening/
 - **音声:** パッセージの各行を 1 つの発話に結合（`{{n}}` は解答語で置換）し、既存の `/api/tts` で 1 回だけ再生。MVP は単一声。将来の UK/US 話者切替に備え、各行に `speaker` を保持（データ移行不要）。
 - **採点:** 既存の `normalize` / `spellingEqual` を空欄ごとに適用（大文字小文字・ハイフン/スペース・英/米綴りを吸収。`air conditioning` 等の複数語解答も対象）。
 - **統計:** `wordRef` を持つ空欄のみ既存の `POST /api/stats/result` に送信（キーは `words.json` の見出し語）。`wordRef: null` の空欄（本物らしさのための数字・固有名）は採点はするが**記録しない**（ミス統計や出題重みを汚染しないため）。DB スキーマ変更なし。
-- **フォールバック:** `sentences.json` が欠如・不正な場合はトーストを表示して単語モードのみで動作（`words.json` だけでアプリは完全に使用可能）。
+- **フォールバック:** `sentences.json` が欠如・不正な場合は文章モード画面にインライン通知を表示（単語モードは影響なし。`words.json` だけでアプリは完全に使用可能）。
