@@ -11,10 +11,14 @@ export function normalize(s: string): string {
 
 /**
  * Compare input vs answer allowing hyphen/space variation and basic spellingMap substitutions.
+ * Hyphens are folded to spaces BEFORE normalize(), which would otherwise strip them
+ * entirely ("Air-Conditioning" -> "airconditioning") and break hyphen/space absorption.
  */
 export function spellingEqual(input: string, answer: string, spellingMap?: Record<string, string>) {
-  const i = normalize(input)
-  const mapped = spellingMap && spellingMap[input] ? spellingMap[input] : answer
-  const a = normalize(mapped)
-  return i.replace(/[-\s]/g, ' ') === a.replace(/[-\s]/g, ' ')
+  const fold = (s: string) => normalize(s.replace(/-/g, ' '))
+  // spellingMap maps an accepted variant of the INPUT (e.g. UK "colour") to the
+  // canonical answer spelling ("color"); the old code substituted the answer
+  // instead, so the mapping never actually matched.
+  const substituted = spellingMap && spellingMap[input] ? spellingMap[input] : input
+  return fold(substituted) === fold(answer)
 }
