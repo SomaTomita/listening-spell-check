@@ -1,15 +1,15 @@
 # Architecture & Requirements
 
 > Detailed design and requirements for **IELTS Listening — Spelling Practice**.
-> For an overview, motivation, and screenshots, see the [README](./README.md).
+> For an overview, motivation, and screenshots, see the [README](../README.md).
 > **English first. 日本語版は下記（Japanese version below）.**
 
 ## Requirements Specification
 
 ### Overview
 
-- Built from a local server (Node.js + Express) and a frontend (Vite + React). The word list is stored in `assets/words/words.json`.
-- The only exercise is single-item dictation: after a 3-2-1 countdown, one random word is played exactly once; you type it into the input field and it is graded instantly.
+- Built from a local server (Node.js + Express) and a frontend (Vite + React). The word list is stored in `assets/words/words.json`; sentence passages live in `assets/sentences/sentences.json`.
+- Two exercises: (1) single-item dictation — after a 3-2-1 countdown, one random word is played exactly once, you type it and it is graded instantly; (2) Sentence Listening (IELTS Section 1 & 4 style) — a passage is played once and you type the blanked words (see §19).
 - Settings live in `localStorage`; mistake stats and motivation stats live in `SQLite`. No external network is used.
 
 ---
@@ -23,7 +23,7 @@
 
 ### 2. Scope
 
-- In scope: the provided English word list (741 words).
+- In scope: the provided English word list (741 words) and the curated sentence passage bank (Section 1 & 4 style; see §19).
 - Out of scope: story generation, long-form reading, external APIs.
 
 ### 3. Use Cases
@@ -174,7 +174,7 @@ const recordResult = (word, isCorrect) => {
 - Backend (local server): Node.js + Express (TypeScript). Node version: 22.x (pinned via `.nvmrc`).
 - Audio: `say` (wraps macOS `say`) for local synthesis.
 - Frontend: Vite + TypeScript + React.
-- Data: `assets/words/words.json` only.
+- Data: `assets/words/words.json` (single-word mode) and `assets/sentences/sentences.json` (sentence mode).
 - UI framework: MUI (Material-UI).
 
 #### 11.1 npm install
@@ -194,6 +194,7 @@ npm install @mui/material @emotion/react @emotion/styled
 - POST `/api/stats/result` → accepts `{ word: string, correct: boolean, ts?: number }`, updates `mistakes` and `motivation`.
 - GET `/api/stats/mistakes` → `{ [word: string]: { seen: number, correct: number, streakWrong: number, lastTs?: number } }`
 - GET `/api/stats/motivation` → `{ todayCount: number, streakDays: number, weekTotal: number, lastUpdated: string }`
+- GET `/api/sentences` → `{ data: SentenceData }` (see §19). 422 with details when the file fails validation, 404 when missing.
 
 #### 11.3 Dev / Run Scripts (example)
 
@@ -220,12 +221,17 @@ npm install @mui/material @emotion/react @emotion/styled
 spell-practice-listening/
   assets/
     words/
-      words.json                         # vocabulary source (single file)
+      words.json                         # vocabulary source (private, on request)
+    sentences/
+      sentences.json                     # sentence passages (private, on request; see §19)
+  docs/
+    ARCHITECTURE.md                      # this document
   server/
     app.ts                               # Express startup
     db.ts                                # better-sqlite3 init / CRUD
     routes.ts                            # /api/* routes
     tts.ts                               # say integration (TTS synthesis, temp-file management)
+    sentences.ts                         # sentence data validation (sentence mode)
   client/
     index.html                           # Vite entry HTML
     vite.config.ts                       # Vite config (/api proxy)
@@ -234,17 +240,27 @@ spell-practice-listening/
       App.tsx
       theme.ts                           # MUI theme
       features/
+        home/
+          HomePage.tsx
         practice/
           PracticePage.tsx
           Countdown.tsx
           Overlays.tsx
           usePractice.ts
+        sentence/                        # sentence mode (see §19)
+          SentencePracticePage.tsx
+          useSentencePractice.ts
       lib/
         api.ts
+        history.ts
+        http.ts
         normalize.ts
         picker.ts
         storage.ts
         types.ts
+        sentenceTypes.ts                 # sentence mode
+        sentenceAudio.ts                 # sentence mode
+        gradePassage.ts                  # sentence mode
   package.json
   tsconfig.json
   README.md
@@ -299,6 +315,48 @@ This project is not affiliated with IELTS® or any related organization. IELTS i
 
 - This spec uses `SQLite` to persist stats (mistakes/motivation) on the device.
 
+### 19. Sentence Listening mode (IELTS Section 1 & 4 style)
+
+A second practice mode built on the same "hear it once → spell it → instant grade" loop, but with a
+full passage instead of a single word: a Section 1-style form-completion dialogue or a Section 4-style
+note-completion lecture is played **once** via TTS, and the learner types the blanked words.
+
+- **Data:** `assets/sentences/sentences.json` — a private, curated asset like the word list
+  (gitignored, provided on request; see README). Blanks are embedded in the spoken text as `{{n}}`
+  tokens:
+
+```jsonc
+{
+  "version": 1,
+  "sets": [{
+    "id": "set-1",
+    "passages": [{
+      "id": "set1-section1-parkview",
+      "section": 1,                       // 1 | 4
+      "type": "form-completion",          // form-completion | note-completion
+      "title": "…", "context": "…", "instructions": "Write ONE WORD AND/OR A NUMBER…",
+      "speakers": { "A": "Agent", "B": "Student" },
+      "lines":  [ { "speaker": "A", "text": "…{{1}}…" } ],
+      "blanks": [ { "n": 1, "answer": "student house", "wordRef": "student house",
+                    "kind": "word", "maxWords": 2 } ]   // kind: word | number | name
+    }]
+  }]
+}
+```
+
+- **Invariant:** the `{{n}}` tokens in `lines` must equal the set of `blank.n` — validated on the
+  server; `GET /api/sentences` returns 422 with details otherwise.
+- **Audio:** a passage's lines are joined into one utterance (each `{{n}}` replaced by its answer) and
+  spoken through the existing `/api/tts`, exactly once. MVP uses a single voice; `speaker` is kept on
+  every line so a later UK/US multi-voice toggle needs no data migration.
+- **Grading:** each blank is graded with the existing `normalize` / `spellingEqual` (case, hyphen/space,
+  UK/US folding — multi-word answers such as `air conditioning` included).
+- **Stats:** blanks with a `wordRef` post to the existing `POST /api/stats/result`, keyed by the
+  `words.json` headword. Blanks with `wordRef: null` (authentic free numbers/names) are graded but
+  **not** recorded, so they never pollute most-missed stats or picker weights. No DB schema change.
+- **Fallback:** if `sentences.json` is missing or invalid, the client shows a toast and stays in
+  single-word mode — the app remains fully usable with `words.json` alone.
+
 ---
 
 # 日本語版（要件定義）
@@ -309,8 +367,8 @@ This project is not affiliated with IELTS® or any related organization. IELTS i
 
 ### 概要
 
-- ローカルサーバ（Node.js + Express）とフロント（Vite + React）で構成。単語リストは `assets/words.json` に保存。
-- 出題は「一問一答の書き取り（dictation）」のみ。3, 2, 1 のカウントダウン後にランダムで 1 語を 1 回だけ再生し、入力欄にタイプして即時採点。
+- ローカルサーバ（Node.js + Express）とフロント（Vite + React）で構成。単語リストは `assets/words/words.json`、文章パッセージは `assets/sentences/sentences.json` に保存。
+- 出題は 2 モード。(1) 一問一答の書き取り（dictation）: 3, 2, 1 のカウントダウン後にランダムで 1 語を 1 回だけ再生し、入力欄にタイプして即時採点。(2) 文章リスニング（IELTS Section 1 & 4 形式）: パッセージを 1 回だけ再生し、空欄の語をタイプ（§19 参照）。
 - 設定は `localStorage`、ミス語統計とモチベ統計は `SQLite` に保存。外部ネットワークは使用しない。
 
 ---
@@ -324,7 +382,7 @@ This project is not affiliated with IELTS® or any related organization. IELTS i
 
 ### 2. スコープ
 
-- 対象: 提供の英単語リスト（741 語）。
+- 対象: 提供の英単語リスト（741 語）と、キュレーション済みの文章パッセージ集（Section 1 & 4 形式。§19 参照）。
 - 非対象: ストーリー生成、長文読解、外部 API。
 
 ### 3. ユースケース
@@ -475,7 +533,7 @@ const recordResult = (word, isCorrect) => {
 - バックエンド（ローカルサーバ）: Node.js + Express（TypeScript）。Node バージョン: 22.x（`.nvmrc` で固定）。
 - 音声: `say`（macOS の `say` をラップ）でローカル合成。
 - フロント: Vite + TypeScript + React。
-- データ: `assets/words.json` のみ。
+- データ: `assets/words/words.json`（単語モード）と `assets/sentences/sentences.json`（文章モード）。
 - UI フレームワーク: MUI(Material-UI)
 
 #### 11.1 npm インストール
@@ -495,6 +553,7 @@ npm install @mui/material @emotion/react @emotion/styled
 - POST `/api/stats/result` → `{ word: string, correct: boolean, ts?: number }` を受け取り、`mistakes` と `motivation` を更新
 - GET `/api/stats/mistakes` → `{ [word: string]: { seen: number, correct: number, streakWrong: number, lastTs?: number } }`
 - GET `/api/stats/motivation` → `{ todayCount: number, streakDays: number, weekTotal: number, lastUpdated: string }`
+- GET `/api/sentences` → `{ data: SentenceData }`（§19 参照）。検証失敗時は 422（詳細付き）、ファイル欠如時は 404。
 
 #### 11.3 開発/起動スクリプト（例）
 
@@ -519,12 +578,17 @@ npm install @mui/material @emotion/react @emotion/styled
 spell-practice-listening/
   assets/
     words/
-      words.json                         # 語彙ソース（単一ファイル）
+      words.json                         # 語彙ソース（非公開・連絡ベースで配布）
+    sentences/
+      sentences.json                     # 文章パッセージ（非公開・連絡ベースで配布。§19 参照）
+  docs/
+    ARCHITECTURE.md                      # 本ドキュメント
   server/
     app.ts                               # Express起動
     db.ts                                # better-sqlite3 初期化/CRUD
     routes.ts                            # /api/* ルート
     tts.ts                               # say連携（TTS合成・一時ファイル管理）
+    sentences.ts                         # 文章データ検証（文章モード）
   client/
     index.html                           # ViteエントリHTML
     vite.config.ts                       # Vite設定（/api 代理）
@@ -533,17 +597,27 @@ spell-practice-listening/
       App.tsx
       theme.ts                           # MUIテーマ
       features/
+        home/
+          HomePage.tsx
         practice/
           PracticePage.tsx
           Countdown.tsx
           Overlays.tsx
           usePractice.ts
+        sentence/                        # 文章モード（§19 参照）
+          SentencePracticePage.tsx
+          useSentencePractice.ts
       lib/
         api.ts
+        history.ts
+        http.ts
         normalize.ts
         picker.ts
         storage.ts
         types.ts
+        sentenceTypes.ts                 # 文章モード
+        sentenceAudio.ts                 # 文章モード
+        gradePassage.ts                  # 文章モード
   package.json
   tsconfig.json
   README.md
@@ -578,7 +652,7 @@ spell-practice-listening/
 
 ### 16. インポート手順（語彙リスト）
 
-1. 本要件の単語表を `assets/words.json` に以下スキーマで保存。
+1. 本要件の単語表を `assets/words/words.json` に以下スキーマで保存。
 
 ```json
 [{ "en": "accountant", "ja": "会計士", "tags": [] }]
@@ -597,3 +671,14 @@ spell-practice-listening/
 ### 18. ローカル DB について
 
 - 本要件は `SQLite` を使用し、統計（mistakes/motivation）を端末内で永続化する。
+
+### 19. 文章リスニングモード（IELTS Section 1 & 4 形式）
+
+「1 回だけ聞く → スペルする → 即時採点」の既存ループを、単語 1 語ではなくパッセージ全体に拡張した第 2 の練習モード。Section 1 形式（フォーム穴埋めの 2 者会話）または Section 4 形式（ノート穴埋めの講義独話）のパッセージを TTS で **1 回だけ**再生し、空欄になっていた語をタイプする。
+
+- **データ:** `assets/sentences/sentences.json`。単語リストと同じく非公開のキュレーション資産（gitignore 済み・連絡ベースで配布。README 参照）。空欄は読み上げテキスト内に `{{n}}` トークンとして埋め込む（スキーマは英語版 §19 を参照）。
+- **不変条件:** `lines` 内の `{{n}}` トークン集合と `blank.n` 集合は一致すること。サーバ側で検証し、違反時は `GET /api/sentences` が 422 を返す。
+- **音声:** パッセージの各行を 1 つの発話に結合（`{{n}}` は解答語で置換）し、既存の `/api/tts` で 1 回だけ再生。MVP は単一声。将来の UK/US 話者切替に備え、各行に `speaker` を保持（データ移行不要）。
+- **採点:** 既存の `normalize` / `spellingEqual` を空欄ごとに適用（大文字小文字・ハイフン/スペース・英/米綴りを吸収。`air conditioning` 等の複数語解答も対象）。
+- **統計:** `wordRef` を持つ空欄のみ既存の `POST /api/stats/result` に送信（キーは `words.json` の見出し語）。`wordRef: null` の空欄（本物らしさのための数字・固有名）は採点はするが**記録しない**（ミス統計や出題重みを汚染しないため）。DB スキーマ変更なし。
+- **フォールバック:** `sentences.json` が欠如・不正な場合はトーストを表示して単語モードのみで動作（`words.json` だけでアプリは完全に使用可能）。

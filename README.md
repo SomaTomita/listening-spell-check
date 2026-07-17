@@ -51,11 +51,13 @@ macOS (uses the `say` command) · Node 22 (pinned via `.nvmrc`).
 
 ## Documentation
 
-Full requirements, data model, API reference, grading algorithm, and setup: **[ARCHITECTURE.md](./ARCHITECTURE.md)**.
+Full requirements, data model, API reference, grading algorithm, and setup: **[docs/ARCHITECTURE.md](./docs/ARCHITECTURE.md)**.
 
-## Word list
+## Word & sentence lists
 
-The app needs a word list at `assets/words/words.json` to run. I keep a hand-curated set of **741 IELTS Listening words** — want a copy? Email me: **umasotest27@gmail.com**.
+The app needs a word list at `assets/words/words.json` to run. A second, sentence-based practice mode (IELTS Listening Section 1 & 4 style, in development) will read passages from `assets/sentences/sentences.json`.
+
+Both are **hand-curated, private assets** kept out of the repo: a set of **741 IELTS Listening words** and a set of **Section 1 / Section 4 fill-in-the-blank passages** distilled from a thorough study of real test patterns. Want a copy of either list? Email me: **umasotest27@gmail.com**.
 
 ## License
 
